@@ -1,1 +1,58 @@
-# RTOS Learning Journvey
+# RTOS Learning Journey
+
+This repository is a structured learning workspace for moving from bare-metal
+STM32 development into RTOS-based embedded software.
+
+It assumes you already know:
+
+- Embedded C
+- STM32 bare-metal development
+- Interrupts and NVIC basics
+- Timers, GPIO, UART/SPI/I2C style peripherals
+- Basic linker/startup concepts
+
+The focus is therefore not "how microcontrollers work", but how to design,
+debug, and reason about systems built on FreeRTOS and Zephyr.
+
+## Learning Tracks
+
+1. [RTOS core concepts](docs/roadmap.md)
+2. [FreeRTOS track](freertos/README.md)
+3. [Zephyr track](zephyr/README.md)
+4. [Hands-on labs](labs/README.md)
+5. [FreeRTOS vs Zephyr comparisons](comparisons/freertos-vs-zephyr.md)
+
+## Suggested Order
+
+1. Study the RTOS scheduler and synchronization model.
+2. Build small FreeRTOS examples on STM32 or QEMU.
+3. Learn FreeRTOS debugging and failure modes.
+4. Move to Zephyr's build, configuration, device tree, and driver model.
+5. Rebuild selected FreeRTOS labs in Zephyr.
+6. Compare tradeoffs between a small RTOS kernel and a full embedded OS stack.
+
+## Repository Layout
+
+```text
+rtos-learning/
+├── docs/          General roadmap, notes, glossary, references
+├── freertos/      FreeRTOS learning track and examples
+├── zephyr/        Zephyr learning track and examples
+├── labs/          Hands-on exercises
+├── comparisons/   Concept and architecture comparisons
+├── boards/        Board-specific notes
+├── tools/         Setup scripts and helper tools
+└── resources/     External books, courses, and links
+```
+
+## Target Outcome
+
+After completing this plan, you should be able to:
+
+- Design task/thread architectures deliberately.
+- Choose between queues, semaphores, mutexes, event flags, and notifications.
+- Analyze priority inversion, starvation, stack overflows, and timing jitter.
+- Port and configure FreeRTOS for STM32-class targets.
+- Build Zephyr applications using west, CMake, Kconfig, and devicetree.
+- Explain where FreeRTOS and Zephyr differ architecturally.
+- Debug RTOS applications using traces, asserts, stack checks, and logs.

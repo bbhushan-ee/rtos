@@ -22,6 +22,22 @@ debug, and reason about systems built on FreeRTOS and Zephyr.
 4. [Hands-on labs](labs/README.md)
 5. [FreeRTOS vs Zephyr comparisons](comparisons/freertos-vs-zephyr.md)
 
+## Refresh Notes
+
+- [Phase 0 foundations](docs/phase-0-foundations/README.md)
+
+## Lesson Notes
+
+- [Phase 1 RTOS mental model](docs/phase-1-rtos-mental-model/README.md)
+
+## Learning Workflow
+
+- Follow [the roadmap](docs/roadmap.md) in order.
+- When saying "move on", create or update the document for the next roadmap
+  topic before continuing.
+- Intermediate questions should also be folded back into the relevant note when
+  they clarify the topic.
+
 ## Suggested Order
 
 1. Study the RTOS scheduler and synchronization model.

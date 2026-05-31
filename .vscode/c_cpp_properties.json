@@ -1,0 +1,49 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "STM32F746G-DISCO FreeRTOS",
+            "compilerPath": "/usr/bin/arm-none-eabi-gcc",
+            "compilerArgs": [
+                "-mcpu=cortex-m7",
+                "-mthumb",
+                "-mfpu=fpv5-sp-d16",
+                "-mfloat-abi=hard"
+            ],
+            "intelliSenseMode": "linux-gcc-arm",
+            "cStandard": "c11",
+            "cppStandard": "gnu++17",
+            "defines": [
+                "STM32F746xx",
+                "USE_HAL_DRIVER"
+            ],
+            "includePath": [
+                "${workspaceFolder}/firmware/apps/telemetry_dashboard/include",
+                "${workspaceFolder}/firmware/apps/freertos_bringup/include",
+                "${workspaceFolder}/firmware/platform/stm32f746g_disco/bsp/include",
+                "${workspaceFolder}/external/STM32CubeF7/Drivers/CMSIS/Include",
+                "${workspaceFolder}/external/STM32CubeF7/Drivers/CMSIS/Device/ST/STM32F7xx/Include",
+                "${workspaceFolder}/external/STM32CubeF7/Drivers/STM32F7xx_HAL_Driver/Inc",
+                "${workspaceFolder}/external/FreeRTOS-Kernel/include",
+                "${workspaceFolder}/external/FreeRTOS-Kernel/portable/GCC/ARM_CM7/r0p1"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/firmware/apps/telemetry_dashboard/include",
+                    "${workspaceFolder}/firmware/apps/telemetry_dashboard/src",
+                    "${workspaceFolder}/firmware/apps/freertos_bringup/include",
+                    "${workspaceFolder}/firmware/apps/freertos_bringup/src",
+                    "${workspaceFolder}/firmware/platform/stm32f746g_disco/bsp/include",
+                    "${workspaceFolder}/firmware/platform/stm32f746g_disco/bsp/src",
+                    "${workspaceFolder}/firmware/platform/stm32f746g_disco/system",
+                    "${workspaceFolder}/external/STM32CubeF7/Drivers/CMSIS/Include",
+                    "${workspaceFolder}/external/STM32CubeF7/Drivers/CMSIS/Device/ST/STM32F7xx/Include",
+                    "${workspaceFolder}/external/STM32CubeF7/Drivers/STM32F7xx_HAL_Driver/Inc",
+                    "${workspaceFolder}/external/FreeRTOS-Kernel/include",
+                    "${workspaceFolder}/external/FreeRTOS-Kernel/portable/GCC/ARM_CM7/r0p1"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            }
+        }
+    ]
+}

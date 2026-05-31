@@ -1,0 +1,14 @@
+build/
+business/
+external/*
+!external/README.md
+
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+.DS_Store

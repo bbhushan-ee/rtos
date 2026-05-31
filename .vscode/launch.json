@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "STM32F746 Telemetry Dashboard Debug",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/stm32f746g_disco/telemetry_dashboard/stm32f746g_disco_telemetry_dashboard.elf",
+      "preLaunchTask": "Build telemetry dashboard",
+      "configFiles": [
+        "interface/stlink.cfg",
+        "target/stm32f7x.cfg"
+      ],
+      "gdbPath": "/usr/bin/gdb-multiarch",
+      "device": "STM32F746NGH6",
+      "interface": "swd",
+      "runToEntryPoint": "main",
+      "showDevDebugOutput": "raw"
+    },
+    {
+      "name": "STM32F746 FreeRTOS Bringup Debug",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/stm32f746g_disco/freertos_bringup/stm32f746g_disco_freertos_bringup.elf",
+      "preLaunchTask": "Build FreeRTOS bringup",
+      "configFiles": [
+        "interface/stlink.cfg",
+        "target/stm32f7x.cfg"
+      ],
+      "gdbPath": "/usr/bin/gdb-multiarch",
+      "device": "STM32F746NGH6",
+      "interface": "swd",
+      "runToEntryPoint": "main",
+      "showDevDebugOutput": "raw"
+    }
+  ]
+}

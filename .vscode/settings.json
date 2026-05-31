@@ -1,0 +1,12 @@
+{
+    "C_Cpp.errorSquiggles": "enabled",
+    "C_Cpp.files.exclude": {
+        "external/STM32CubeF7/Projects/**": true,
+        "external/FreeRTOS-Kernel/examples/**": true
+    },
+    "search.exclude": {
+        "build/**": true,
+        "external/STM32CubeF7/Projects/**": true,
+        "external/FreeRTOS-Kernel/examples/**": true
+    }
+}

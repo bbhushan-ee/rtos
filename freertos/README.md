@@ -8,9 +8,14 @@ priorities, synchronization, interrupts, and memory.
 
 Start with one of:
 
-- STM32 Nucleo or Discovery board
+- STM32F746G-DISCO Discovery board
 - QEMU Cortex-M target
 - Existing STM32 board you already use
+
+This repo now has a first STM32F746G-DISCO bring-up app under
+[firmware/apps/freertos_bringup](../firmware/apps/freertos_bringup/README.md).
+Use it as the baseline for the FreeRTOS exercises and grow the BSP in
+[firmware/platform/stm32f746g_disco](../firmware/platform/stm32f746g_disco/README.md).
 
 ## Study Sequence
 

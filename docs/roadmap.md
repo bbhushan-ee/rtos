@@ -18,6 +18,7 @@ Core docs:
 
 - [Phase 0 foundations](phase-0-foundations/README.md)
 - [Learning session checkpoint](session-checkpoint.md)
+- [STM32F746G-DISCO product learning plan](stm32f746g-disco-product-plan.md)
 - [Bare-metal refresh: NVIC, linker, and startup](phase-0-foundations/bare-metal-refresh.md)
 - [Phase 1 RTOS mental model](phase-1-rtos-mental-model/README.md)
 - [RTOS mental model: tasks, scheduler, priority, and blocking](phase-1-rtos-mental-model/rtos-mental-model.md)
@@ -55,6 +56,7 @@ Setup and resources:
 
 - [Boards](../boards/README.md)
 - [STM32 boards](../boards/stm32/README.md)
+- [STM32F746G-DISCO FreeRTOS setup](../tools/setup/stm32f746g-disco-freertos.md)
 - [QEMU boards](../boards/qemu/README.md)
 - [Tools](../tools/README.md)
 - [Setup tools](../tools/setup/README.md)
@@ -114,6 +116,7 @@ products.
 
 Notes:
 
+- [FreeRTOS notes](../freertos/notes.md)
 - [Time and periodic tasks](phase-1-rtos-mental-model/time-and-periodic-tasks.md)
 
 Topics:
@@ -163,6 +166,9 @@ Build milestones:
 - Producer-consumer queue with backpressure.
 - Priority inversion demo and mutex fix.
 - Direct-to-task notification replacing a binary semaphore.
+
+These milestones feed the board-backed
+[Telemetry Dashboard and Data Logger](stm32f746g-disco-product-plan.md).
 
 ## Phase 3: FreeRTOS Debugging and Design
 

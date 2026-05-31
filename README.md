@@ -29,6 +29,7 @@ debug, and reason about systems built on FreeRTOS and Zephyr.
 ## Lesson Notes
 
 - [Phase 1 RTOS mental model](docs/phase-1-rtos-mental-model/README.md)
+- [STM32F746G-DISCO product learning plan](docs/stm32f746g-disco-product-plan.md)
 
 ## Learning Workflow
 
@@ -54,12 +55,33 @@ rtos-learning/
 ├── docs/          General roadmap, notes, glossary, references
 ├── freertos/      FreeRTOS learning track and examples
 ├── zephyr/        Zephyr learning track and examples
+├── firmware/      Buildable board-backed firmware apps
 ├── labs/          Hands-on exercises
 ├── comparisons/   Concept and architecture comparisons
 ├── boards/        Board-specific notes
 ├── tools/         Setup scripts and helper tools
+├── external/      Local vendor dependencies, ignored by git
 └── resources/     External books, courses, and links
 ```
+
+## Active Hardware Target
+
+The first board-backed target is
+[STM32F746G-DISCO](boards/stm32/README.md) running FreeRTOS.
+
+The long-running product exercise is a
+[Telemetry Dashboard and Data Logger](docs/stm32f746g-disco-product-plan.md)
+built one RTOS concept at a time.
+
+Bring-up app:
+
+```sh
+make f746-print-config
+make f746-build
+```
+
+Setup details are in
+[tools/setup/stm32f746g-disco-freertos.md](tools/setup/stm32f746g-disco-freertos.md).
 
 ## Target Outcome
 

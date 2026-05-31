@@ -9,6 +9,10 @@ Suggested subdirectories:
 - `esp32/`
 - `nrf52/`
 
+Current hardware target:
+
+- [STM32F746G-DISCO](stm32/README.md)
+
 For each board, record:
 
 - Exact board name

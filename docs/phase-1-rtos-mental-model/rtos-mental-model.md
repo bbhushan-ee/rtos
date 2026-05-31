@@ -966,6 +966,485 @@ pulse_count = 0;
 taskEXIT_CRITICAL();
 ```
 
+Why this is the smallest useful critical section:
+
+```text
+snapshot = pulse_count;
+pulse_count = 0;
+```
+
+Those two lines form one logical operation: take the count accumulated by the
+ISR, then reset the shared counter for the next measurement window. If the timer
+ISR runs between those two lines, one pulse can be lost.
+
+This work does not belong inside the critical section:
+
+```c
+calculate_rate(snapshot);
+vTaskDelay(pdMS_TO_TICKS(100));
+```
+
+`calculate_rate()` may take more time than expected, and `vTaskDelay()` blocks
+the task. A critical section should protect only the shared-data update, then
+let interrupts run again immediately.
+
+## ISR-to-Task Handoff Patterns
+
+An ISR should usually do the smallest amount of urgent hardware-facing work,
+then hand the rest to a task.
+
+The basic split is:
+
+```text
+ISR:
+  Acknowledge or clear the hardware event.
+  Capture the minimum data needed before it disappears.
+  Wake or feed a task.
+  Return quickly.
+
+Task:
+  Parse, validate, log, allocate, retry, or run larger state machines.
+  Block again when there is no work.
+```
+
+This keeps interrupt latency low. While an ISR is running, normal tasks cannot
+run, and same-or-lower-priority interrupts may also be delayed. Long ISR work
+therefore steals time from the whole system.
+
+Example problem:
+
+```text
+UART receives bytes.
+Each received byte must be collected.
+Parsing complete messages may take variable time.
+Logging parse errors may be slow.
+```
+
+Do not put the full parser in the UART ISR. Use the ISR to capture the byte and
+wake a parser task.
+
+### Pattern 1: ISR Ring Buffer
+
+The ISR writes incoming bytes into a ring buffer. The task drains the ring
+buffer and parses messages.
+
+```c
+static uint8_t rx_ring[128];
+static volatile uint32_t rx_head;
+static volatile uint32_t rx_tail;
+
+void USART_IRQHandler(void)
+{
+    uint8_t byte = USART_READ_BYTE();
+    uint32_t next = (rx_head + 1U) % sizeof(rx_ring);
+
+    if (next != rx_tail) {
+        rx_ring[rx_head] = byte;
+        rx_head = next;
+    } else {
+        record_rx_overrun();
+    }
+
+    notify_parser_task_from_isr();
+}
+
+void ParserTask(void *arg)
+{
+    for (;;) {
+        wait_for_rx_notification();
+
+        while (rx_tail != rx_head) {
+            uint8_t byte = rx_ring[rx_tail];
+            rx_tail = (rx_tail + 1U) % sizeof(rx_ring);
+            parser_feed(byte);
+        }
+    }
+}
+```
+
+Use this when bytes can arrive quickly and you want a small, predictable ISR.
+The tradeoff is that the ring buffer is shared state, so head/tail ownership and
+overflow behavior must be designed carefully.
+
+### Pattern 2: ISR to Queue
+
+The ISR sends each byte or event into an RTOS queue. The task blocks on that
+queue.
+
+```c
+void USART_IRQHandler(void)
+{
+    uint8_t byte = USART_READ_BYTE();
+    BaseType_t woken = pdFALSE;
+
+    xQueueSendFromISR(uart_rx_queue, &byte, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+void ParserTask(void *arg)
+{
+    uint8_t byte;
+
+    for (;;) {
+        xQueueReceive(uart_rx_queue, &byte, portMAX_DELAY);
+        parser_feed(byte);
+    }
+}
+```
+
+Use this when the data items are naturally message-like and the queue depth
+gives enough burst absorption. It is easy to reason about, but a queue operation
+per byte can be heavier than a ring buffer for high-rate UART traffic.
+
+### Pattern 3: ISR to Task Notification
+
+The ISR stores data somewhere else, then uses a task notification as a very
+lightweight wakeup.
+
+```c
+void USART_IRQHandler(void)
+{
+    uint8_t byte = USART_READ_BYTE();
+    BaseType_t woken = pdFALSE;
+
+    uart_driver_store_byte(byte);
+    vTaskNotifyGiveFromISR(parser_task_handle, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+void ParserTask(void *arg)
+{
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        uart_driver_drain_to_parser();
+    }
+}
+```
+
+Use this when the notification means "work is available" rather than carrying
+the data itself. It is fast and memory-efficient, but the bytes still need a
+separate storage mechanism such as a driver buffer, DMA buffer, or ring buffer.
+
+Handoff design rule:
+
+```text
+The ISR should preserve the event.
+The task should do the work.
+```
+
+ISR-to-task handoff exercise:
+
+```text
+Sketch three UART RX designs:
+
+1. ISR stores bytes in a ring buffer and wakes ParserTask.
+2. ISR sends received bytes to a queue read by ParserTask.
+3. ISR stores bytes in a driver/DMA buffer and notifies ParserTask.
+```
+
+For each sketch, answer:
+
+- Where is the received byte stored?
+- What wakes the parser task?
+- What happens if bytes arrive faster than the parser can consume them?
+- Which part must stay inside the ISR?
+- Which part belongs in the task?
+
+One completed sketch:
+
+| Design | Byte storage | Parser wakeup | If producer outruns consumer | ISR responsibility | Task responsibility |
+| --- | --- | --- | --- | --- | --- |
+| ISR ring buffer | Fixed ring buffer shared by ISR and parser task. | Notification, semaphore, or event flag after one or more bytes arrive. | Ring buffer becomes full; ISR must drop new bytes, overwrite old bytes, or count an overrun. | Read UART data register, store byte, advance head, record overrun, wake task. | Drain bytes, advance tail, parse messages, handle framing and errors. |
+| ISR to queue | RTOS queue item, usually one byte or one small RX event per item. | Queue receive unblocks the parser task. | Queue fills; ISR send fails or drops data unless hardware/DMA buffering absorbs the burst. | Read byte, call ISR-safe queue send, request context switch if needed. | Receive queue items, parse messages, handle queue-overflow policy. |
+| ISR to task notification | Driver buffer, DMA buffer, or ring buffer outside the notification itself. | Direct task notification. | Backing buffer fills; notification only says work exists, so overflow must be handled in the buffer/driver. | Preserve the byte/event in backing storage and notify the task. | Drain backing storage, parse, clear/consume notifications, recover from overflow. |
+
+Good default choices:
+
+- Use a queue when the rate is modest and clarity matters more than minimum
+  overhead.
+- Use a ring buffer when byte rate is high or bursts are expected.
+- Use a task notification when the data already lives in a driver, DMA, or ring
+  buffer and the task only needs a wakeup.
+
+## Stack Ownership per Task/Thread
+
+Each RTOS task has its own stack. That stack holds the task's local variables,
+function call frames, saved registers during context switches, and sometimes
+temporary library state used by code running in that task.
+
+This is a major shift from a simple bare-metal superloop:
+
+```text
+Bare-metal superloop:
+  Usually one main stack, plus interrupt stack behavior defined by the CPU and
+  startup code.
+
+RTOS:
+  Every task/thread has a separate stack.
+  The kernel switches the CPU stack pointer when it switches tasks.
+```
+
+Why each task needs its own stack:
+
+```text
+Task A can be paused deep inside parse_message().
+Task B can then run deep inside write_log_record().
+Later Task A must resume with its own local variables and return addresses
+unchanged.
+```
+
+The saved call tree for Task A cannot share the same stack space as Task B's
+saved call tree. If they shared it, one task would overwrite the other's paused
+execution state.
+
+Stack size is therefore a per-task design decision, not just a global project
+setting.
+
+Typical stack consumers:
+
+- Deep function call chains.
+- Large local arrays or structs.
+- `printf`-style formatting.
+- Floating-point code, depending on port and FPU context handling.
+- Crypto, protocol parsing, filesystem, and logging libraries.
+- Interrupt or exception frames if the port stores them on the task stack.
+
+Avoid large automatic variables in task code:
+
+```c
+void LoggerTask(void *arg)
+{
+    for (;;) {
+        char line[512];  /* Often a bad fit for a small task stack. */
+
+        xQueueReceive(log_queue, line, portMAX_DELAY);
+        write_log_line(line);
+    }
+}
+```
+
+Prefer a bounded shared buffer, static allocation, a queue item sized for the
+real message, or a streaming design. The exact answer depends on ownership and
+concurrency, but the smell is the same: a large local buffer quietly taxes that
+task's stack every time the function is active.
+
+Stack overflow is especially dangerous on small MCUs. A task that runs past its
+stack limit may corrupt another task's stack, a heap block, a kernel object, or
+ordinary global data.
+
+Production habits:
+
+- Give each task a stack estimate based on its actual call paths.
+- Measure high-water marks during realistic testing.
+- Leave margin for rare paths, debug builds, and library changes.
+- Enable stack overflow checking where the RTOS supports it.
+- Keep high-priority tasks boring: shallow calls, small locals, bounded work.
+
+Stack ownership exercise:
+
+```text
+Estimate stack needs for LED, UART parser, logging, and sensor tasks, then
+identify which one is most likely to overflow.
+```
+
+Starting estimate:
+
+| Task | Relative stack need | Why |
+| --- | --- | --- |
+| LED blink | Low | Simple loop, tiny locals, shallow call path. |
+| Sensor sampling | Medium | Driver calls, sample structs, possible filtering or conversion math. |
+| UART parser | Medium to high | Parser state machine, message buffers, checksum code, error paths. |
+| Logging | High | Formatting, string handling, driver calls, and slow output paths often have deeper call chains. |
+
+Completed estimate for a small FreeRTOS-style product:
+
+| Task | Example starting stack | Risk notes |
+| --- | --- | --- |
+| LED blink | 128-256 words | Usually safe if it only toggles GPIO and delays. |
+| Sensor sampling | 256-512 words | Increase if it calls HAL drivers, filtering code, or floating-point conversion. |
+| UART parser | 512-768 words | Increase if frames are decoded on stack or parser error paths format strings. |
+| Logging | 768-1024+ words | Increase aggressively if it uses `printf`, flash, filesystem, USB, or network code. |
+
+These are not universal numbers. They are first estimates that must be checked
+with stack high-water marks under realistic traffic, error paths, and debug
+logging enabled.
+
+Most likely to overflow:
+
+```text
+Logging task, unless the design is intentionally kept tiny.
+```
+
+Reason: logging code often grows quietly. It starts as "just print a line," then
+adds formatting, timestamps, error strings, transport retries, and maybe flash
+or filesystem calls. Those layers can consume stack in places that are easy to
+miss during early testing.
+
+## Shared State, Race Conditions, and Memory Visibility
+
+Shared state is any data that can be touched by more than one execution context.
+In an RTOS project, that usually means:
+
+```text
+Task and task
+Task and ISR
+Multiple ISRs
+Task and driver callback
+```
+
+A race condition happens when the result depends on timing between those
+contexts.
+
+Simple race:
+
+```c
+/* Shared by two tasks. */
+uint32_t error_count;
+
+void TaskA(void *arg)
+{
+    error_count++;
+}
+
+void TaskB(void *arg)
+{
+    error_count++;
+}
+```
+
+`error_count++` looks like one operation in C, but it is really a
+read-modify-write sequence:
+
+```text
+read error_count
+add one
+write error_count
+```
+
+If both tasks interleave inside that sequence, one increment can be lost.
+
+Shared data does not always need the same protection. Choose the tool based on
+what the data means.
+
+| Shared thing | Good default | Why |
+| --- | --- | --- |
+| Data passed from producer to consumer | Queue, stream buffer, message buffer | Transfers ownership and provides blocking/backpressure. |
+| One task waking another | Task notification or semaphore | Represents an event without exposing shared variables. |
+| Shared peripheral or multi-step task-only object | Mutex | Protects ownership among tasks and can provide priority inheritance. |
+| Tiny task/ISR counter or flag update | Critical section or atomic operation | Protects a short read-modify-write region. |
+| Hardware register or ISR-updated simple flag | `volatile`, usually with a synchronization rule | Forces actual loads/stores, but does not make compound operations safe. |
+
+`volatile` is often misunderstood. It tells the compiler that a value can change
+outside the current code path, so the compiler should not cache it in a register
+or remove apparently redundant accesses.
+
+It does not:
+
+- Make `x++` atomic.
+- Protect multi-field structs.
+- Prevent two tasks from interleaving updates.
+- Replace a queue, mutex, semaphore, notification, or critical section.
+
+Memory visibility means "when one context writes data, what makes another
+context reliably see that write?" RTOS synchronization primitives help here
+because the kernel operations define a handoff point. For example, a producer
+fills a queue item before sending it, and the consumer sees the item after
+receiving it.
+
+Unsafe producer-consumer style:
+
+```c
+static sensor_sample_t latest_sample;
+static volatile bool sample_ready;
+
+void SensorTask(void *arg)
+{
+    for (;;) {
+        latest_sample = read_sensor();
+        sample_ready = true;
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+
+void ConsumerTask(void *arg)
+{
+    for (;;) {
+        if (sample_ready) {
+            process_sample(latest_sample);
+            sample_ready = false;
+        }
+    }
+}
+```
+
+Problems:
+
+- `ConsumerTask` busy-polls instead of blocking.
+- `latest_sample` can be overwritten while it is being processed.
+- `sample_ready` can lose events if multiple samples arrive before the consumer
+  clears it.
+- `volatile` does not make the sample handoff atomic.
+
+Safer queue-based version:
+
+```c
+void SensorTask(void *arg)
+{
+    sensor_sample_t sample;
+
+    for (;;) {
+        sample = read_sensor();
+        xQueueSend(sample_queue, &sample, portMAX_DELAY);
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+
+void ConsumerTask(void *arg)
+{
+    sensor_sample_t sample;
+
+    for (;;) {
+        xQueueReceive(sample_queue, &sample, portMAX_DELAY);
+        process_sample(sample);
+    }
+}
+```
+
+Now the queue owns the handoff:
+
+```text
+Producer creates a complete sample.
+Producer sends the sample to the queue.
+Consumer blocks until a complete sample exists.
+Consumer receives its own copy and processes it.
+```
+
+Shared state exercise:
+
+```text
+Identify the shared variables in a producer-consumer example and decide whether
+each needs a queue, mutex, critical section, or volatile.
+```
+
+Completed exercise answer for the unsafe sample code:
+
+| Variable | Shared by | Better protection |
+| --- | --- | --- |
+| `latest_sample` | Producer task and consumer task | Queue, because it is data being handed from producer to consumer. |
+| `sample_ready` | Producer task and consumer task | Remove it when using a queue. If it were only an ISR flag, `volatile` plus a clear synchronization rule might be enough for a simple one-bit event. |
+| Queue internals | Producer task, consumer task, RTOS kernel | Protected by the RTOS queue implementation. Application code should not touch internals. |
+
+After the queue rewrite, the application no longer shares `latest_sample` or
+`sample_ready` as writable globals. The producer owns its local `sample` until
+it sends it. The queue owns the copy while it is buffered. The consumer owns its
+local `sample` after receiving it.
+
+Design rule:
+
+```text
+Prefer passing data through RTOS objects over sharing writable globals.
+```
+
 ## Key Takeaways
 
 ```text
@@ -977,4 +1456,9 @@ Context switching saves one task state and restores another.
 Preemptive scheduling can switch when higher-priority work becomes Ready.
 Cooperative scheduling depends on tasks yielding or blocking voluntarily.
 Good RTOS design is mostly deciding where tasks should block.
+Critical sections protect tiny shared-data updates, not whole workflows.
+ISRs should preserve urgent events and hand larger work to tasks.
+Each task owns a separate stack, so stack sizing is a per-task design problem.
+Volatile is about visibility, not ownership or atomicity.
+Queues, mutexes, notifications, and critical sections express different sharing rules.
 ```

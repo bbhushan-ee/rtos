@@ -1,6 +1,7 @@
 #include "FreeRTOS.h"
 #include "app_messages.h"
 #include "app_tasks.h"
+#include "app_touch.h"
 #include "app_ui_lcd.h"
 #include "bsp.h"
 #include "message_buffer.h"
@@ -22,6 +23,7 @@
 #define INPUT_EVENT_STACK_WORDS         256U
 #define CLI_STACK_WORDS                 384U
 #define UI_STACK_WORDS                  512U
+#define TOUCH_STACK_WORDS               256U
 
 #define HEARTBEAT_PRIORITY              (tskIDLE_PRIORITY + 1U)
 #define GET_TEMPERATURE_PRIORITY        (tskIDLE_PRIORITY + 1U)
@@ -32,6 +34,7 @@
 #define INPUT_EVENT_PRIORITY            (tskIDLE_PRIORITY + 1U)
 #define CLI_PRIORITY                    (tskIDLE_PRIORITY + 2U)
 #define UI_PRIORITY                     (tskIDLE_PRIORITY + 1U)
+#define TOUCH_PRIORITY                  (tskIDLE_PRIORITY + 1U)
 
 #define TEMPERATURE_QUEUE_SIZE             10U
 #define INPUT_EVENT_QUEUE_SIZE              8U
@@ -47,6 +50,7 @@
 #define CLI_RX_TRIGGER_LEVEL                  1U
 #define CLI_LINE_MAX_SIZE                    64U
 #define UI_REFRESH_PERIOD_MS                500U
+#define TOUCH_POLL_PERIOD_MS                 50U
 
 typedef struct
 {
@@ -62,6 +66,7 @@ static TaskHandle_t inputTaskHandle;
 static TaskHandle_t inputEventTaskHandle;
 static TaskHandle_t cliTaskHandle;
 static TaskHandle_t uiTaskHandle;
+static TaskHandle_t touchTaskHandle;
 
 static QueueHandle_t TempDegCelciusQueueHandle;
 static QueueHandle_t inputEventQueueHandle;
@@ -81,6 +86,7 @@ volatile configSTACK_DEPTH_TYPE g_input_stack_hwm;
 volatile configSTACK_DEPTH_TYPE g_input_event_stack_hwm;
 volatile configSTACK_DEPTH_TYPE g_cli_stack_hwm;
 volatile configSTACK_DEPTH_TYPE g_ui_stack_hwm;
+volatile configSTACK_DEPTH_TYPE g_touch_stack_hwm;
 volatile uint32_t g_button_press_count;
 volatile uint32_t g_button_event_count;
 volatile input_event_t g_last_input_event;
@@ -100,6 +106,11 @@ volatile uint32_t g_ui_model_publish_count;
 volatile uint32_t g_ui_model_update_count;
 volatile uint32_t g_ui_model_coalesced_count;
 volatile bool g_ui_lcd_ready;
+volatile bool g_touch_ready;
+volatile uint32_t g_touch_press_count;
+volatile uint32_t g_touch_ignored_count;
+volatile uint32_t g_touch_read_error_count;
+volatile input_event_t g_last_touch_event;
 
 static void heartbeat_task(void *argument);
 static void app_taskQueue_create(void);
@@ -111,6 +122,7 @@ static void input_task(void *argument);
 static void input_event_task(void *argument);
 static void cli_task(void *argument);
 static void ui_task(void *argument);
+static void touch_task(void *argument);
 static void cli_process_command(const char *command);
 static void cli_record_command(const char *command);
 static bool app_command_send(const app_command_t *command);
@@ -204,6 +216,14 @@ void app_tasks_create(void)
                      NULL,
                      UI_PRIORITY,
                      &uiTaskHandle);
+    configASSERT(ok == pdPASS);
+
+    ok = xTaskCreate(touch_task,
+                     "Touch",
+                     TOUCH_STACK_WORDS,
+                     NULL,
+                     TOUCH_PRIORITY,
+                     &touchTaskHandle);
     configASSERT(ok == pdPASS);
 }
 
@@ -394,6 +414,9 @@ static void healthTask(void *argument)
         g_ui_stack_hwm =
             uxTaskGetStackHighWaterMark(uiTaskHandle);
 
+        g_touch_stack_hwm =
+            uxTaskGetStackHighWaterMark(touchTaskHandle);
+
         xTaskDelayUntil(&last_wake_time, pdMS_TO_TICKS(2000));
     }
 }
@@ -445,6 +468,8 @@ static void input_task(void *argument)
             event.type = INPUT_EVENT_BUTTON_PRESS;
             event.sequence = g_button_press_count;
             event.tick_count = xTaskGetTickCount();
+            event.x = 0U;
+            event.y = 0U;
             configASSERT(xQueueSend(inputEventQueueHandle, &event, 0) == pdPASS);
         }
     }
@@ -471,6 +496,15 @@ static void input_event_task(void *argument)
             command.sequence = event.sequence;
             command.value = 0U;
             (void)app_command_send(&command);
+        } else if (event.type == INPUT_EVENT_TOUCH_PRESS) {
+            if (app_ui_lcd_touch_command(event.x, event.y, &command.type)) {
+                command.source = APP_COMMAND_SOURCE_TOUCH;
+                command.sequence = event.sequence;
+                command.value = 0U;
+                (void)app_command_send(&command);
+            } else {
+                g_touch_ignored_count++;
+            }
         }
     }
 }
@@ -550,6 +584,44 @@ static void ui_task(void *argument)
     }
 }
 
+static void touch_task(void *argument)
+{
+    TickType_t last_wake_time = xTaskGetTickCount();
+    input_event_t event;
+    bool was_pressed = false;
+    bool pressed;
+    uint16_t x = 0U;
+    uint16_t y = 0U;
+
+    (void)argument;
+
+    g_touch_ready = app_touch_init();
+    configASSERT(g_touch_ready);
+
+    for (;;) {
+        if (app_touch_read(&x, &y, &pressed)) {
+            if (pressed && !was_pressed) {
+                g_touch_press_count++;
+                event.type = INPUT_EVENT_TOUCH_PRESS;
+                event.sequence = g_touch_press_count;
+                event.tick_count = xTaskGetTickCount();
+                event.x = x;
+                event.y = y;
+                g_last_touch_event = event;
+                configASSERT(xQueueSend(inputEventQueueHandle,
+                                        &event,
+                                        0) == pdPASS);
+            }
+
+            was_pressed = pressed;
+        } else {
+            g_touch_read_error_count++;
+        }
+
+        xTaskDelayUntil(&last_wake_time, pdMS_TO_TICKS(TOUCH_POLL_PERIOD_MS));
+    }
+}
+
 static void cli_process_command(const char *command)
 {
     app_command_t app_command;
@@ -575,7 +647,7 @@ static void cli_process_command(const char *command)
     } else if (strcmp(command, "stacks") == 0) {
         length = snprintf(message,
                           sizeof(message),
-                          "Stack free words H:%u S:%u P:%u L:%u I:%u E:%u C:%u U:%u\r\n",
+                          "Stack free words H:%u S:%u P:%u L:%u I:%u E:%u C:%u U:%u T:%u\r\n",
                           (unsigned)g_heartbeat_stack_hwm,
                           (unsigned)g_sensor_stack_hwm,
                           (unsigned)g_processing_stack_hwm,
@@ -583,7 +655,8 @@ static void cli_process_command(const char *command)
                           (unsigned)g_input_stack_hwm,
                           (unsigned)g_input_event_stack_hwm,
                           (unsigned)g_cli_stack_hwm,
-                          (unsigned)g_ui_stack_hwm);
+                          (unsigned)g_ui_stack_hwm,
+                          (unsigned)g_touch_stack_hwm);
     } else if (strcmp(command, "start") == 0) {
         app_command.type = APP_COMMAND_START_REPORTING;
         app_command.source = APP_COMMAND_SOURCE_CLI;

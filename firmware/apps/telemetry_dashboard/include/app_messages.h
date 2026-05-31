@@ -12,12 +12,15 @@ typedef struct {
 
 typedef enum {
     INPUT_EVENT_BUTTON_PRESS = 0,
+    INPUT_EVENT_TOUCH_PRESS,
 } input_event_type_t;
 
 typedef struct {
     input_event_type_t type;
     uint32_t sequence;
     uint32_t tick_count;
+    uint16_t x;
+    uint16_t y;
 } input_event_t;
 
 typedef enum {
@@ -29,6 +32,7 @@ typedef enum {
 
 typedef enum {
     APP_COMMAND_SOURCE_BUTTON = 0,
+    APP_COMMAND_SOURCE_TOUCH,
     APP_COMMAND_SOURCE_CLI,
 } app_command_source_t;
 

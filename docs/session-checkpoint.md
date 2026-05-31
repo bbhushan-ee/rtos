@@ -11,7 +11,7 @@ Phase: Telemetry Dashboard product integration
 
 Current topic:
 
-- Telemetry Dashboard: verify the real LCD dashboard
+- Telemetry Dashboard: verify touchscreen input
 
 Current note:
 
@@ -48,7 +48,7 @@ Queue backpressure counters: produced, processed, dropped, max depth
 The active topic is now:
 
 ```text
-Verify UiTask-owned LCD rendering from the latest-value UI model queue
+Verify TouchTask -> input-event queue -> command queue reporting toggle
 ```
 
 The matching note now explains:
@@ -137,6 +137,13 @@ UiTask now owns the STM32F746G-DISCO LCD through an app-local adapter. The LCD
 shows temperature statistics, sample count, UART reporting period, and
 reporting state. The product app now uses the board's 200 MHz PLL clock so LTDC
 and framebuffer SDRAM run with the expected timings.
+
+Product touch path now added:
+TouchTask polls the FT5336 controller over I2C3 every 50 ms. Each new press
+publishes an INPUT_EVENT_TOUCH_PRESS item with x/y coordinates through the
+existing input-event queue. InputEventTask hit-tests the tap against the LCD
+START and STOP controls and sends the matching command. Taps outside both
+controls are ignored. The PI11 button retains its reporting-toggle behavior.
 ```
 
 Return-to-product rule:
@@ -152,12 +159,15 @@ notifications, and software timers.
 
 1. Flash the telemetry dashboard build.
 2. Open the USART1 serial terminal at 115200 baud.
-3. Confirm the LCD shows the dashboard title and changing temperature values.
-4. Type `stop` followed by Enter and confirm the LCD reporting state changes to
-   OFF while the sample count continues advancing.
-5. Type `rate 5000`, then `start`, and confirm the LCD rate and reporting state
-   update.
-6. Watch `g_ui_lcd_ready`; it should be true.
+3. Confirm the LCD shows `START` and `STOP` controls.
+4. Tap `STOP` and confirm its UART reporting state changes to OFF.
+5. Tap `START` and confirm its UART reporting state changes back to ON.
+6. Watch `g_touch_ready`; it should be true.
+7. Watch `g_touch_press_count` and `g_last_touch_event`; the count and captured
+   x/y coordinates should update once per new press.
+8. Watch `g_touch_read_error_count`; it should remain zero.
+9. Tap outside both controls and confirm `g_touch_ignored_count` increments
+   without changing UART reporting state.
 
 ## Session Rules
 

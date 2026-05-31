@@ -40,6 +40,8 @@ git -C external/STM32CubeF7 submodule update --init \
   Drivers/STM32F7xx_HAL_Driver \
   Drivers/CMSIS/Device/ST/STM32F7xx \
   Drivers/BSP/STM32746G-Discovery \
+  Drivers/BSP/Components/Common \
+  Drivers/BSP/Components/ft5336 \
   Drivers/BSP/Components/rk043fn48h
 ```
 
@@ -51,6 +53,8 @@ FreeRTOS-Kernel:    a8c9d3515
 CMSIS Device F7:    2352e888e821aa0f4fe549bd5ea81d29c67a3222
 STM32F7 HAL Driver: 945176251152b59feb26ceed01a43430161113a1
 F746G-DISCO BSP:    b639a332a6cbe6884b3d8701d8ca90595c512388
+Common BSP:         1e18c5afdf1f5971a35c8e2f88b6a21e5568ed92
+FT5336 touch:       8edacf0e2195deceec0c1644ebaadc05fea62b93
 RK043FN48H panel:   448cfae87110a37df9e490c48f3e21d12196b5c9
 ```
 
@@ -69,7 +73,10 @@ external/
         ├── STM32F7xx_HAL_Driver/
         └── BSP/
             ├── STM32746G-Discovery/
-            └── Components/rk043fn48h/
+            └── Components/
+                ├── Common/
+                ├── ft5336/
+                └── rk043fn48h/
 ```
 
 ## Build

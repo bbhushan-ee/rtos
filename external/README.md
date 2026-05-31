@@ -14,7 +14,10 @@ external/
         ├── STM32F7xx_HAL_Driver/
         └── BSP/
             ├── STM32746G-Discovery/
-            └── Components/rk043fn48h/
+            └── Components/
+                ├── Common/
+                ├── ft5336/
+                └── rk043fn48h/
 ```
 
 See [STM32F746G-DISCO FreeRTOS setup](../tools/setup/stm32f746g-disco-freertos.md)

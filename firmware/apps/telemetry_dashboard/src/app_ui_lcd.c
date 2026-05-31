@@ -3,11 +3,19 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define APP_UI_LCD_LAYER 0U
 #define APP_UI_LINE_BYTES 48U
+#define APP_UI_LINE_CHARACTERS 30U
+#define APP_UI_BUTTON_Y 232U
+#define APP_UI_BUTTON_WIDTH 160U
+#define APP_UI_BUTTON_HEIGHT 40U
+#define APP_UI_START_BUTTON_X 40U
+#define APP_UI_STOP_BUTTON_X 280U
 
 static void display_line(uint16_t line, const char *format, ...);
+static void draw_button(uint16_t x, uint32_t color, const char *label);
 
 bool app_ui_lcd_init(void)
 {
@@ -22,7 +30,8 @@ bool app_ui_lcd_init(void)
     BSP_LCD_SetBackColor(LCD_COLOR_WHITE);
     BSP_LCD_SetTextColor(LCD_COLOR_DARKBLUE);
     BSP_LCD_DisplayStringAtLine(0U, (uint8_t *)"Telemetry Dashboard");
-    BSP_LCD_SetTextColor(LCD_COLOR_BLACK);
+    draw_button(APP_UI_START_BUTTON_X, LCD_COLOR_DARKGREEN, "START");
+    draw_button(APP_UI_STOP_BUTTON_X, LCD_COLOR_DARKRED, "STOP");
 
     return true;
 }
@@ -58,15 +67,67 @@ void app_ui_lcd_render(const ui_model_t *model)
                  model->reporting_enabled ? "ON" : "OFF");
 }
 
+bool app_ui_lcd_touch_command(uint16_t x,
+                              uint16_t y,
+                              app_command_type_t *command_type)
+{
+    if ((command_type == NULL) ||
+        (y < APP_UI_BUTTON_Y) ||
+        (y >= (APP_UI_BUTTON_Y + APP_UI_BUTTON_HEIGHT))) {
+        return false;
+    }
+
+    if ((x >= APP_UI_START_BUTTON_X) &&
+        (x < (APP_UI_START_BUTTON_X + APP_UI_BUTTON_WIDTH))) {
+        *command_type = APP_COMMAND_START_REPORTING;
+        return true;
+    }
+
+    if ((x >= APP_UI_STOP_BUTTON_X) &&
+        (x < (APP_UI_STOP_BUTTON_X + APP_UI_BUTTON_WIDTH))) {
+        *command_type = APP_COMMAND_STOP_REPORTING;
+        return true;
+    }
+
+    return false;
+}
+
 static void display_line(uint16_t line, const char *format, ...)
 {
     char text[APP_UI_LINE_BYTES];
+    size_t length;
     va_list args;
 
     va_start(args, format);
     (void)vsnprintf(text, sizeof(text), format, args);
     va_end(args);
 
-    BSP_LCD_ClearStringLine(line);
+    length = strlen(text);
+    while ((length < APP_UI_LINE_CHARACTERS) &&
+           (length < (sizeof(text) - 1U))) {
+        text[length] = ' ';
+        length++;
+    }
+    text[length] = '\0';
+
     BSP_LCD_DisplayStringAtLine(line, (uint8_t *)text);
+}
+
+static void draw_button(uint16_t x, uint32_t color, const char *label)
+{
+    uint16_t label_width =
+        (uint16_t)(strlen(label) * BSP_LCD_GetFont()->Width);
+
+    BSP_LCD_SetTextColor(color);
+    BSP_LCD_FillRect(x,
+                     APP_UI_BUTTON_Y,
+                     APP_UI_BUTTON_WIDTH,
+                     APP_UI_BUTTON_HEIGHT);
+    BSP_LCD_SetBackColor(color);
+    BSP_LCD_SetTextColor(LCD_COLOR_WHITE);
+    BSP_LCD_DisplayStringAt(x + ((APP_UI_BUTTON_WIDTH - label_width) / 2U),
+                            APP_UI_BUTTON_Y + 8U,
+                            (uint8_t *)label,
+                            LEFT_MODE);
+    BSP_LCD_SetBackColor(LCD_COLOR_WHITE);
 }

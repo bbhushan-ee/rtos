@@ -24,7 +24,8 @@ The app currently:
 - refreshes debugger-visible task stack high-water marks periodically,
 - receives newline-terminated UART CLI commands through a stream buffer,
 - publishes the latest telemetry dashboard model to `UiTask`,
-- renders the latest values on the board LCD.
+- renders the latest values on the board LCD,
+- reads touchscreen taps and routes them through the input-event queue.
 
 The app now has a clean button input path:
 
@@ -90,6 +91,19 @@ reporting period, and reporting state. The product app now configures the board
 for its 200 MHz PLL clock because the LCD framebuffer SDRAM timing depends on
 that normal operating clock.
 
+The first touch path is:
+
+```text
+FT5336 over I2C3 -> TouchTask -> input_event_t queue -> InputEventTask
+InputEventTask -> app command queue -> ProcessingTask
+```
+
+`TouchTask` polls every 50 ms and publishes one structured event on each new
+press edge. `InputEventTask` hit-tests the touch coordinates against the LCD
+`START` and `STOP` controls and publishes the matching reporting command. Taps
+outside the controls are ignored. The physical PI11 button retains its toggle
+behavior.
+
 Useful debugger watches:
 
 ```text
@@ -112,6 +126,11 @@ g_ui_model_publish_count
 g_ui_model_update_count
 g_ui_model_coalesced_count
 g_ui_lcd_ready
+g_touch_ready
+g_touch_press_count
+g_touch_ignored_count
+g_touch_read_error_count
+g_last_touch_event
 ```
 
 ## Build

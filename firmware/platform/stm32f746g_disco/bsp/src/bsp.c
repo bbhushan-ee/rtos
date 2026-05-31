@@ -26,11 +26,13 @@
 #define BSP_LOG_RX_GPIO_CLK_EN()        __HAL_RCC_GPIOB_CLK_ENABLE()
 #define BSP_LOG_RX_PIN                  GPIO_PIN_7
 #define BSP_LOG_GPIO_AF                 GPIO_AF7_USART1
+#define BSP_LOG_UART_IRQn               USART1_IRQn
 #define BSP_LOG_TIMEOUT_MS              100U
 #define BSP_LOG_PRINTF_BUFFER_BYTES     160U
 
 static ADC_HandleTypeDef temperature_adc;
 static UART_HandleTypeDef log_uart;
+static uint8_t log_uart_rx_byte;
 static bool temperature_sensor_ready;
 static bool log_uart_ready;
 
@@ -245,6 +247,43 @@ bool bsp_log_write(const uint8_t *data, uint16_t length)
                              (uint8_t *)data,
                              length,
                              BSP_LOG_TIMEOUT_MS) == HAL_OK;
+}
+
+bool bsp_log_rx_interrupt_init(uint32_t preempt_priority)
+{
+    if (!log_uart_ready) {
+        return false;
+    }
+
+    HAL_NVIC_SetPriority(BSP_LOG_UART_IRQn, preempt_priority, 0U);
+    HAL_NVIC_EnableIRQ(BSP_LOG_UART_IRQn);
+
+    return HAL_UART_Receive_IT(&log_uart, &log_uart_rx_byte, 1U) == HAL_OK;
+}
+
+void bsp_log_uart_irq_handler(void)
+{
+    HAL_UART_IRQHandler(&log_uart);
+}
+
+__weak void bsp_log_rx_byte_callback(uint8_t byte)
+{
+    (void)byte;
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *uart)
+{
+    if (uart == &log_uart) {
+        bsp_log_rx_byte_callback(log_uart_rx_byte);
+        (void)HAL_UART_Receive_IT(&log_uart, &log_uart_rx_byte, 1U);
+    }
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *uart)
+{
+    if (uart == &log_uart) {
+        (void)HAL_UART_Receive_IT(&log_uart, &log_uart_rx_byte, 1U);
+    }
 }
 
 int bsp_log_printf(const char *format, ...)

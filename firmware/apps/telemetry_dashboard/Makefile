@@ -18,6 +18,7 @@ PLATFORM_DIR := $(REPO_ROOT)/firmware/platform/stm32f746g_disco
 CMSIS_CORE_DIR := $(STM32CUBE_F7_PATH)/Drivers/CMSIS/Include
 CMSIS_DEVICE_DIR := $(STM32CUBE_F7_PATH)/Drivers/CMSIS/Device/ST/STM32F7xx
 HAL_DRIVER_DIR := $(STM32CUBE_F7_PATH)/Drivers/STM32F7xx_HAL_Driver
+BSP_DISCOVERY_DIR := $(STM32CUBE_F7_PATH)/Drivers/BSP/STM32746G-Discovery
 FREERTOS_PORT_DIR := $(FREERTOS_KERNEL_PATH)/portable/GCC/ARM_CM7/r0p1
 
 LINKER_SCRIPT := $(PLATFORM_DIR)/ld/STM32F746NGHx_FLASH.ld
@@ -32,6 +33,7 @@ C_INCLUDES := \
 	-I$(CMSIS_CORE_DIR) \
 	-I$(CMSIS_DEVICE_DIR)/Include \
 	-I$(HAL_DRIVER_DIR)/Inc \
+	-I$(BSP_DISCOVERY_DIR) \
 	-I$(FREERTOS_KERNEL_PATH)/include \
 	-I$(FREERTOS_PORT_DIR)
 
@@ -46,6 +48,7 @@ GDB := $(PREFIX)gdb
 C_SOURCES := \
 	$(APP_DIR)/src/main.c \
 	$(APP_DIR)/src/app_tasks.c \
+	$(APP_DIR)/src/app_ui_lcd.c \
 	$(APP_DIR)/src/freertos_hooks.c \
 	$(APP_DIR)/src/syscalls.c \
 	$(APP_DIR)/src/stm32f7xx_it.c \
@@ -56,14 +59,20 @@ C_SOURCES := \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_cortex.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_dma.c \
+	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_dma2d.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_flash.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_flash_ex.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_gpio.c \
+	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_ltdc.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_pwr.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_pwr_ex.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_rcc.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_rcc_ex.c \
+	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_sdram.c \
 	$(HAL_DRIVER_DIR)/Src/stm32f7xx_hal_uart.c \
+	$(HAL_DRIVER_DIR)/Src/stm32f7xx_ll_fmc.c \
+	$(BSP_DISCOVERY_DIR)/stm32746g_discovery_lcd.c \
+	$(BSP_DISCOVERY_DIR)/stm32746g_discovery_sdram.c \
 	$(FREERTOS_KERNEL_PATH)/croutine.c \
 	$(FREERTOS_KERNEL_PATH)/event_groups.c \
 	$(FREERTOS_KERNEL_PATH)/list.c \

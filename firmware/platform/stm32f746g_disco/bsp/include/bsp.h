@@ -22,6 +22,9 @@ bool bsp_temperature_sensor_read_raw(uint16_t *raw);
 bool bsp_temperature_sensor_read_centi_c(int32_t *temperature_centi_c);
 bool bsp_log_init(uint32_t baudrate);
 bool bsp_log_write(const uint8_t *data, uint16_t length);
+bool bsp_log_rx_interrupt_init(uint32_t preempt_priority);
+void bsp_log_uart_irq_handler(void);
+void bsp_log_rx_byte_callback(uint8_t byte);
 int bsp_log_printf(const char *format, ...);
 
 #endif

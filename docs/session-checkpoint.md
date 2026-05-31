@@ -11,7 +11,7 @@ Phase: Telemetry Dashboard product integration
 
 Current topic:
 
-- Telemetry Dashboard: verify message-buffer logging path
+- Telemetry Dashboard: verify the real LCD dashboard
 
 Current note:
 
@@ -48,7 +48,7 @@ Queue backpressure counters: produced, processed, dropped, max depth
 The active topic is now:
 
 ```text
-Verify formatted UART logs flow through the LogTask-owned message buffer
+Verify UiTask-owned LCD rendering from the latest-value UI model queue
 ```
 
 The matching note now explains:
@@ -105,15 +105,38 @@ with stack-health logging and BSP UART/temperature support.
 Product input path now added:
 PI11 EXTI -> direct task notification -> InputTask -> one-shot debounce timer.
 Accepted presses are published as input_event_t queue items. InputEventTask
-records debugger-visible g_button_event_count and g_last_input_event. It also
-publishes telemetry_control_t through a one-item overwrite queue so
-ProcessingTask can pause or resume periodic temperature reporting without
-stopping sensor sampling.
+records debugger-visible g_button_event_count and g_last_input_event. It
+publishes a toggle command so ProcessingTask can pause or resume periodic
+temperature reporting without stopping sensor sampling.
 
 Product logging path now added:
-ProcessingTask and HealthTask format complete log records, send them through a
+ProcessingTask and CliTask format complete log records, send them through a
 message buffer under a short send-side mutex, and LogTask remains the only UART
-writer. g_log_message_drop_count records backpressure drops.
+writer. g_log_message_drop_count records backpressure drops. HealthTask updates
+stack measurements silently for the on-demand stacks command.
+
+Product CLI receive path now added:
+USART1 RX interrupt bytes flow through a BSP callback into a stream buffer.
+CliTask assembles newline-terminated commands and sends replies through the
+existing LogTask-owned message buffer. The commands are help, status, stacks,
+start, stop, and rate. HealthTask refreshes stack high-water marks periodically,
+while the stacks command prints the latest snapshot only when requested.
+
+Product command path now added:
+InputEventTask publishes toggle commands and CliTask publishes start or stop
+commands through the fixed-size app command queue. ProcessingTask is the single
+owner that applies telemetry-reporting state changes. The `rate <ms>` CLI
+command demonstrates a typed command carrying a numeric payload.
+
+Product UI model path now added:
+ProcessingTask publishes compact telemetry snapshots through a one-item
+overwrite queue. UiTask receives the latest model and records debugger-visible
+g_ui_model values at a human-facing 500 ms cadence. Intermediate 100 ms sensor
+models are deliberately coalesced so the LCD path does not render stale frames.
+UiTask now owns the STM32F746G-DISCO LCD through an app-local adapter. The LCD
+shows temperature statistics, sample count, UART reporting period, and
+reporting state. The product app now uses the board's 200 MHz PLL clock so LTDC
+and framebuffer SDRAM run with the expected timings.
 ```
 
 Return-to-product rule:
@@ -128,12 +151,13 @@ notifications, and software timers.
 ## Next Move
 
 1. Flash the telemetry dashboard build.
-2. Confirm temperature and stack-health UART records still print as complete
-   lines.
-3. Press PI11 once and confirm temperature lines pause while stack-health lines
-   continue through the message buffer.
-4. Press PI11 again and confirm temperature lines resume.
-5. Watch `g_log_message_drop_count`; it should stay at zero during normal use.
+2. Open the USART1 serial terminal at 115200 baud.
+3. Confirm the LCD shows the dashboard title and changing temperature values.
+4. Type `stop` followed by Enter and confirm the LCD reporting state changes to
+   OFF while the sample count continues advancing.
+5. Type `rate 5000`, then `start`, and confirm the LCD rate and reporting state
+   update.
+6. Watch `g_ui_lcd_ready`; it should be true.
 
 ## Session Rules
 

@@ -39,7 +39,8 @@ git clone https://github.com/FreeRTOS/FreeRTOS-Kernel.git external/FreeRTOS-Kern
 git -C external/STM32CubeF7 submodule update --init \
   Drivers/STM32F7xx_HAL_Driver \
   Drivers/CMSIS/Device/ST/STM32F7xx \
-  Drivers/BSP/STM32746G-Discovery
+  Drivers/BSP/STM32746G-Discovery \
+  Drivers/BSP/Components/rk043fn48h
 ```
 
 Validated local versions:
@@ -50,6 +51,7 @@ FreeRTOS-Kernel:    a8c9d3515
 CMSIS Device F7:    2352e888e821aa0f4fe549bd5ea81d29c67a3222
 STM32F7 HAL Driver: 945176251152b59feb26ceed01a43430161113a1
 F746G-DISCO BSP:    b639a332a6cbe6884b3d8701d8ca90595c512388
+RK043FN48H panel:   448cfae87110a37df9e490c48f3e21d12196b5c9
 ```
 
 These are recorded as a known-good starting point, not a long-term version
@@ -65,7 +67,9 @@ external/
     └── Drivers/
         ├── CMSIS/Device/ST/STM32F7xx/
         ├── STM32F7xx_HAL_Driver/
-        └── BSP/STM32746G-Discovery/
+        └── BSP/
+            ├── STM32746G-Discovery/
+            └── Components/rk043fn48h/
 ```
 
 ## Build

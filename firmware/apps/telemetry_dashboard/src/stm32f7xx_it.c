@@ -52,3 +52,8 @@ void EXTI15_10_IRQHandler(void)
 {
     bsp_user_button_exti_irq_handler();
 }
+
+void USART1_IRQHandler(void)
+{
+    bsp_log_uart_irq_handler();
+}

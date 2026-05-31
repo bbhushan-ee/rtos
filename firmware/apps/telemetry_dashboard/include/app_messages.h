@@ -20,9 +20,34 @@ typedef struct {
     uint32_t tick_count;
 } input_event_t;
 
+typedef enum {
+    APP_COMMAND_TOGGLE_REPORTING = 0,
+    APP_COMMAND_START_REPORTING,
+    APP_COMMAND_STOP_REPORTING,
+    APP_COMMAND_SET_REPORT_PERIOD_MS,
+} app_command_type_t;
+
+typedef enum {
+    APP_COMMAND_SOURCE_BUTTON = 0,
+    APP_COMMAND_SOURCE_CLI,
+} app_command_source_t;
+
 typedef struct {
-    bool reporting_enabled;
+    app_command_type_t type;
+    app_command_source_t source;
     uint32_t sequence;
-} telemetry_control_t;
+    uint32_t value;
+} app_command_t;
+
+typedef struct {
+    uint32_t sequence;
+    uint32_t tick_count;
+    uint32_t sample_count;
+    int32_t average_temperature_centi_c;
+    int32_t min_temperature_centi_c;
+    int32_t max_temperature_centi_c;
+    bool reporting_enabled;
+    uint32_t report_period_ms;
+} ui_model_t;
 
 #endif

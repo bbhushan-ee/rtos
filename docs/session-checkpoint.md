@@ -11,11 +11,12 @@ Phase: Linux userspace foundations, with RTOS product verification still open
 
 Current topic:
 
-- Linux Lab 02 active: blocking I/O with `poll()`
+- Linux Lab 03 active: pthreads and races
 - Open RTOS product task: verify Telemetry Dashboard touchscreen input
 
 Current note:
 
+- [Linux Lab 03 notes](../linux/labs/03-pthreads-and-races/notes.md)
 - [Linux Lab 02 notes](../linux/labs/02-blocking-io-poll/notes.md)
 - [Linux Lab 01 notes](../linux/labs/01-elf-and-syscalls/notes.md)
 - [FreeRTOS notes](../freertos/notes.md)
@@ -63,6 +64,29 @@ The matching `strace` showed:
 poll([{fd=0, events=POLLIN}], 1, 3000) = 1
 read(0, "hello\nquit\n", 128) = 11
 ```
+
+Linux Lab 03 is active. The first program is
+[bounded_queue.c](../linux/labs/03-pthreads-and-races/bounded_queue.c). It
+implements a bounded producer-consumer queue using one mutex, `not_empty` and
+`not_full` condition variables, one producer thread, and one consumer thread.
+The normal build runs cleanly and reports:
+
+```text
+consumer done, final sum=136
+```
+
+The ThreadSanitizer binary builds, but currently fails to run in this
+environment with an unexpected memory mapping error. Treat that as a tooling
+limitation unless reproduced elsewhere.
+
+End-of-day Lab 03 checkpoint: bounded_queue.c is now heavily commented for
+teaching. It explains shared queue state, ring-buffer ownership, mutex
+protection, condition-variable waits, `signal` vs `broadcast`, `done` shutdown,
+thread function arguments, `pthread_join()`, and cleanup lifetime. A separate
+[race_counter.c](../linux/labs/03-pthreads-and-races/race_counter.c) was added
+as an intentionally racy ThreadSanitizer use case. It builds normally and with
+`-fsanitize=thread`; the normal run may look correct, while the TSan runtime is
+currently blocked by the environment's unexpected memory mapping error.
 
 ## Where We Left Off
 
@@ -200,12 +224,13 @@ notifications, and software timers.
 ## Next Move
 
 1. Choose the next track step:
-   - Continue Linux Lab 02: explain `struct pollfd`, `events` vs `revents`,
-     `POLLIN`, `POLLHUP`, and blocking vs busy polling.
+   - Continue Linux Lab 03: explain shared state, mutex protection,
+     `pthread_cond_wait()`, `not_empty`, `not_full`, why waits use `while`,
+     and the deliberate `race_counter.c` data race.
    - Or return to Telemetry Dashboard touch-path hardware verification.
-2. If continuing Linux, answer the Lab 02 questions in
-   [Linux Lab 02 notes](../linux/labs/02-blocking-io-poll/notes.md), then add a
-   second exercise if useful, such as comparing a busy-poll loop to `poll()`.
+2. If continuing Linux, answer the Lab 03 questions in
+   [Linux Lab 03 notes](../linux/labs/03-pthreads-and-races/notes.md), then add
+   a deliberate race experiment if useful.
 3. If returning to hardware, flash the telemetry dashboard build, open USART1
    at 115200 baud, confirm the LCD shows `START` and `STOP`, and verify touch
    events update `g_touch_ready`, `g_touch_press_count`, `g_last_touch_event`,

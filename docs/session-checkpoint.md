@@ -3,24 +3,48 @@
 Use this file at the start of a new session to quickly recover the current
 learning context.
 
-Last updated: 2026-05-31
+Last updated: 2026-06-04
 
 ## Current Position
 
-Phase: Telemetry Dashboard product integration
+Phase: Linux userspace foundations, with RTOS product verification still open
 
 Current topic:
 
-- Telemetry Dashboard: verify touchscreen input
+- Linux Lab 01 completed: ELF and syscalls
+- Open RTOS product task: verify Telemetry Dashboard touchscreen input
 
 Current note:
 
+- [Linux Lab 01 notes](../linux/labs/01-elf-and-syscalls/notes.md)
 - [FreeRTOS notes](../freertos/notes.md)
 
 Current roadmap entry:
 
+- [Linux transition roadmap](linux-transition-roadmap.md#stage-1-linux-userspace-foundations)
+- [Linux progress ledger](../linux/progress.md)
 - [Roadmap Phase 2 topics](roadmap.md#phase-2-freertos-fundamentals)
-- [STM32F746G-DISCO product learning plan](stm32f746g-disco-product-plan.md)
+
+Strategic next track:
+
+- [Linux kernel and device driver transition](linux-transition-roadmap.md)
+- [Linux progress ledger](../linux/progress.md)
+
+The RTOS work is now a bounded bridge into Linux. Finish the active hardware
+verification and the transferable concurrency lessons, use a narrow Zephyr
+port for devicetree and driver-model exposure, then move aggressively into the
+Linux track. Linux Lab 01 can be started immediately because it is independent
+of the hardware checkpoint.
+
+Linux Lab 01 is complete. The lab covered ELF `DYN`/PIE vs `EXEC`/non-PIE,
+`_start` vs `main`, `nm`, `objdump`, `readelf` headers/sections/segments,
+dynamic dependencies with `ldd`, PLT (Procedure Linkage Table), GOT (Global
+Offset Table), libc wrappers, file descriptors, stdout buffering, `strace`
+startup phases, `brk`, `mmap`, `mprotect`, runtime setup before `main()`,
+paths, permissions, `errno`, partial writes, and `EINTR`. The learner
+implemented a robust `write_all()` loop and compared PIE and non-PIE builds.
+Detailed notes are in
+[Linux Lab 01 notes](../linux/labs/01-elf-and-syscalls/notes.md).
 
 ## Where We Left Off
 
@@ -157,17 +181,15 @@ notifications, and software timers.
 
 ## Next Move
 
-1. Flash the telemetry dashboard build.
-2. Open the USART1 serial terminal at 115200 baud.
-3. Confirm the LCD shows `START` and `STOP` controls.
-4. Tap `STOP` and confirm its UART reporting state changes to OFF.
-5. Tap `START` and confirm its UART reporting state changes back to ON.
-6. Watch `g_touch_ready`; it should be true.
-7. Watch `g_touch_press_count` and `g_last_touch_event`; the count and captured
-   x/y coordinates should update once per new press.
-8. Watch `g_touch_read_error_count`; it should remain zero.
-9. Tap outside both controls and confirm `g_touch_ignored_count` increments
-   without changing UART reporting state.
+1. Choose the next track step:
+   - Start Linux Lab 02: blocking I/O with `poll()`.
+   - Or return to Telemetry Dashboard touch-path hardware verification.
+2. If returning to hardware, flash the telemetry dashboard build, open USART1
+   at 115200 baud, confirm the LCD shows `START` and `STOP`, and verify touch
+   events update `g_touch_ready`, `g_touch_press_count`, `g_last_touch_event`,
+   and `g_touch_read_error_count`.
+3. If continuing Linux, start from [Linux labs](../linux/labs/README.md) and
+   create Lab 02 notes before writing code.
 
 ## Session Rules
 

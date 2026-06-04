@@ -11,11 +11,12 @@ Phase: Linux userspace foundations, with RTOS product verification still open
 
 Current topic:
 
-- Linux Lab 01 completed: ELF and syscalls
+- Linux Lab 02 active: blocking I/O with `poll()`
 - Open RTOS product task: verify Telemetry Dashboard touchscreen input
 
 Current note:
 
+- [Linux Lab 02 notes](../linux/labs/02-blocking-io-poll/notes.md)
 - [Linux Lab 01 notes](../linux/labs/01-elf-and-syscalls/notes.md)
 - [FreeRTOS notes](../freertos/notes.md)
 
@@ -45,6 +46,23 @@ paths, permissions, `errno`, partial writes, and `EINTR`. The learner
 implemented a robust `write_all()` loop and compared PIE and non-PIE builds.
 Detailed notes are in
 [Linux Lab 01 notes](../linux/labs/01-elf-and-syscalls/notes.md).
+
+Linux Lab 02 is active. The first program is
+[poll_stdin.c](../linux/labs/02-blocking-io-poll/poll_stdin.c). It monitors
+stdin fd 0 with `poll()`, waits up to 3000 ms, reads available bytes with
+`read()`, exits on EOF or `quit`, and handles `EINTR`, `POLLERR`, `POLLNVAL`,
+and `POLLHUP`. A pipe smoke test has passed:
+
+```text
+printf 'hello\nquit\n' | ./build/poll_stdin
+```
+
+The matching `strace` showed:
+
+```text
+poll([{fd=0, events=POLLIN}], 1, 3000) = 1
+read(0, "hello\nquit\n", 128) = 11
+```
 
 ## Where We Left Off
 
@@ -182,14 +200,16 @@ notifications, and software timers.
 ## Next Move
 
 1. Choose the next track step:
-   - Start Linux Lab 02: blocking I/O with `poll()`.
+   - Continue Linux Lab 02: explain `struct pollfd`, `events` vs `revents`,
+     `POLLIN`, `POLLHUP`, and blocking vs busy polling.
    - Or return to Telemetry Dashboard touch-path hardware verification.
-2. If returning to hardware, flash the telemetry dashboard build, open USART1
+2. If continuing Linux, answer the Lab 02 questions in
+   [Linux Lab 02 notes](../linux/labs/02-blocking-io-poll/notes.md), then add a
+   second exercise if useful, such as comparing a busy-poll loop to `poll()`.
+3. If returning to hardware, flash the telemetry dashboard build, open USART1
    at 115200 baud, confirm the LCD shows `START` and `STOP`, and verify touch
    events update `g_touch_ready`, `g_touch_press_count`, `g_last_touch_event`,
    and `g_touch_read_error_count`.
-3. If continuing Linux, start from [Linux labs](../linux/labs/README.md) and
-   create Lab 02 notes before writing code.
 
 ## Session Rules
 

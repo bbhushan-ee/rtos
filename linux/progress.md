@@ -19,7 +19,7 @@ Update this ledger when a lab or milestone changes state. Use:
 ## Linux Foundations
 
 - [x] Lab 01: inspect ELF sections, symbols, dynamic dependencies, and syscalls.
-- [ ] Lab 02: implement blocking I/O with `poll()` and compare it with polling
+- [-] Lab 02: implement blocking I/O with `poll()` and compare it with polling
   a peripheral status register in bare metal.
 - [ ] Lab 03: build a pthread producer-consumer queue and diagnose one race.
 - [ ] Lab 04: explore `/proc`, `/sys`, device nodes, udev events, and permissions.
@@ -49,8 +49,7 @@ Update this ledger when a lab or milestone changes state. Use:
 Current lab:
 
 ```text
-Lab 02 candidate: blocking I/O with poll(), or return to RTOS touch-path
-hardware verification before continuing Linux labs.
+Lab 02 active: blocking I/O with poll().
 ```
 
 Questions or blockers:

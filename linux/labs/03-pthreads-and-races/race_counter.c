@@ -7,33 +7,31 @@
 #define THREAD_COUNT 2
 #define INCREMENTS_PER_THREAD 100000
 
-/*
- * Deliberately shared mutable state.
- *
- * This example is intentionally wrong: both threads update g_counter without a
- * mutex or atomic operation. ThreadSanitizer should report a data race here
- * when it can run in the environment.
- */
 static int g_counter;
+static pthread_mutex_t g_count_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static void *counter_thread(void *arg)
 {
     const char *name = arg;
+    unsigned int local_count = 0;
 
     for (int i = 0; i < INCREMENTS_PER_THREAD; ++i) {
         /*
-         * g_counter++ looks like one operation in C, but it is a read-modify-
-         * write sequence:
-         *
-         *   load g_counter
-         *   add 1
-         *   store g_counter
-         *
-         * If two threads do this at the same time, one update can overwrite
-         * the other. That is the data race.
+         * local_count is private to this thread's stack. No other thread has
+         * access to it, so this increment does not need a mutex.
          */
-        ++g_counter;
+        ++local_count;
     }
+
+    /*
+     * Publish this thread's local result to the shared counter.
+     *
+     * g_counter += local_count is still a read-modify-write sequence on shared
+     * state, so the mutex is required here.
+     */
+    pthread_mutex_lock(&g_count_mutex);
+    g_counter += local_count;
+    pthread_mutex_unlock(&g_count_mutex);
 
     printf("%s finished\n", name);
     return NULL;
@@ -92,7 +90,7 @@ int main(void)
     if (g_counter != expected) {
         printf("lost updates observed\n");
     } else {
-        printf("race not visible in this run, but the code is still wrong\n");
+        printf("Counter is now protected by the mutex.\n");
     }
 
     return 0;

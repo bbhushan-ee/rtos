@@ -1,5 +1,6 @@
 {
     "C_Cpp.errorSquiggles": "enabled",
+    "editor.inlineSuggest.enabled": false,
     "C_Cpp.files.exclude": {
         "external/STM32CubeF7/Projects/**": true,
         "external/FreeRTOS-Kernel/examples/**": true

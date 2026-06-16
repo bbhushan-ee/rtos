@@ -1,7 +1,8 @@
 # RTOS Learning Journey
 
 This repository is a structured learning workspace for moving from bare-metal
-STM32 development into RTOS-based embedded software.
+STM32 development through RTOS-based embedded software and into Linux kernel
+and device driver development.
 
 It assumes you already know:
 
@@ -21,6 +22,7 @@ debug, and reason about systems built on FreeRTOS and Zephyr.
 3. [Zephyr track](zephyr/README.md)
 4. [Hands-on labs](labs/README.md)
 5. [FreeRTOS vs Zephyr comparisons](comparisons/freertos-vs-zephyr.md)
+6. [Linux kernel and driver track](linux/README.md)
 
 ## Refresh Notes
 
@@ -47,6 +49,7 @@ debug, and reason about systems built on FreeRTOS and Zephyr.
 4. Move to Zephyr's build, configuration, device tree, and driver model.
 5. Rebuild selected FreeRTOS labs in Zephyr.
 6. Compare tradeoffs between a small RTOS kernel and a full embedded OS stack.
+7. Follow the [Linux transition roadmap](docs/linux-transition-roadmap.md).
 
 ## Repository Layout
 
@@ -57,6 +60,7 @@ rtos-learning/
 ├── zephyr/        Zephyr learning track and examples
 ├── firmware/      Buildable board-backed firmware apps
 ├── labs/          Hands-on exercises
+├── linux/         Linux systems, kernel module, and driver track
 ├── comparisons/   Concept and architecture comparisons
 ├── boards/        Board-specific notes
 ├── tools/         Setup scripts and helper tools
@@ -94,3 +98,6 @@ After completing this plan, you should be able to:
 - Build Zephyr applications using west, CMake, Kconfig, and devicetree.
 - Explain where FreeRTOS and Zephyr differ architecturally.
 - Debug RTOS applications using traces, asserts, stack checks, and logs.
+- Build, inspect, and debug Linux kernel modules in a controlled environment.
+- Explain Linux driver execution contexts, locking choices, and lifetimes.
+- Implement a devicetree-described Linux device driver with a userspace test.

@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>
+#include <stdbool.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>
@@ -47,7 +48,7 @@ struct bounded_queue {
      *   producer has finished. Consumer should exit after draining all queued
      *   items.
      */
-    int done;
+    bool done;
 
     /*
      * mutex protects all queue state above:
@@ -79,7 +80,7 @@ static void queue_init(struct bounded_queue *queue)
     queue->head = 0;
     queue->tail = 0;
     queue->count = 0;
-    queue->done = 0;
+    queue->done = false;
 
     /*
      * Initialize pthread synchronization objects before any thread can use
@@ -156,7 +157,7 @@ static int queue_pop(struct bounded_queue *queue, int *item)
      * If done becomes true, the consumer must wake up even if the queue is
      * empty so it can exit cleanly.
      */
-    while ((queue->count == 0U) && (queue->done == 0)) {
+    while ((queue->count == 0U) && !queue->done) {
         pthread_cond_wait(&queue->not_empty, &queue->mutex);
     }
 
@@ -165,7 +166,7 @@ static int queue_pop(struct bounded_queue *queue, int *item)
      *
      * Return 0 so the consumer thread can stop its loop.
      */
-    if ((queue->count == 0U) && (queue->done != 0)) {
+    if ((queue->count == 0U) && queue->done) {
         pthread_mutex_unlock(&queue->mutex);
         return 0;
     }
@@ -194,7 +195,7 @@ static void queue_mark_done(struct bounded_queue *queue)
      * Marking done changes shared state, so it is protected by the mutex.
      */
     pthread_mutex_lock(&queue->mutex);
-    queue->done = 1;
+    queue->done = true;
 
     /*
      * done is a global shutdown state. If there were multiple consumers, every

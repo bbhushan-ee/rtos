@@ -32,6 +32,9 @@ Learning tracks:
 - [FreeRTOS notes](../freertos/notes.md)
 - [Zephyr track](../zephyr/README.md)
 - [Zephyr notes](../zephyr/notes.md)
+- [Linux kernel and driver track](../linux/README.md)
+- [Linux transition roadmap](linux-transition-roadmap.md)
+- [Linux transition progress](../linux/progress.md)
 
 Labs:
 
@@ -345,3 +348,11 @@ Output:
 
 - Write a short architecture decision record comparing FreeRTOS and Zephyr for
   one real product idea.
+
+## Next Track: Linux Kernel and Device Drivers
+
+After the bounded RTOS bridge, continue with the
+[Linux transition roadmap](linux-transition-roadmap.md). The existing
+FreeRTOS and Zephyr exercises are preparation for Linux concurrency, driver
+architecture, devicetree, and debugging; they are not prerequisites to exhaust
+before starting Linux userspace work.
